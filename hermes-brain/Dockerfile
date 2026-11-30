@@ -12,10 +12,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         git curl ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
-# uv (Python package manager) + pnpm (web UI build)
-RUN pip install --no-cache-dir uv \
-    && corepack enable \
-    && corepack prepare pnpm@latest --activate
+# uv (Python package manager) + pnpm (web UI build).
+# NOTE: Debian trixie pip refuses system-wide installs (PEP 668
+# externally-managed-environment), so uv needs --break-system-packages.
+# (First Render build failed here: image pulled 14:10:35Z, build_failed
+# 14:11:08Z — pip install uv errored immediately.)
+RUN pip install --break-system-packages --no-cache-dir uv \
+    && npm install -g pnpm
 
 WORKDIR /opt/hermes
 ARG HERMES_COMMIT=7822327987610a069bd091929874232c95fa4fbd
