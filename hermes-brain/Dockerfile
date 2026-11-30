@@ -3,7 +3,11 @@
 # vendoring 27,911 files into this repo. No keys in this image: the model
 # key comes from the Render env var GEMINI_API_KEY (set later by Boss),
 # the dashboard password from HERMES_DASHBOARD_PASSWORD.
-FROM nikolaik/python-nodejs:python3.14-nodejs22
+# Base image MUST be Node >= 26: Hermes's dashboard web UI (pnpm) refuses
+# Node 22 (ERR_PNPM_UNSUPPORTED_ENGINE, deploy dep-dc6odemq1p3s73dfo3q0).
+# Tag python3.14-nodejs26 verified on Docker Hub 30 Nov 2026
+# (last updated 2026-11-11, amd64 + arm64).
+FROM nikolaik/python-nodejs:python3.14-nodejs26
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1
