@@ -12,13 +12,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         git curl ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
-# uv (Python package manager) + pnpm (web UI build).
-# NOTE: Debian trixie pip refuses system-wide installs (PEP 668
-# externally-managed-environment), so uv needs --break-system-packages.
-# (First Render build failed here: image pulled 14:10:35Z, build_failed
-# 14:11:08Z — pip install uv errored immediately.)
-RUN pip install --break-system-packages --no-cache-dir uv \
-    && npm install -g pnpm
+# uv + pnpm WITHOUT pip/npm global installs.
+# The base image already ships both: its Dockerfile runs
+# `pip install -U pip pipenv uv` and `npm install -g corepack`.
+# (Deploys 1+2 died in <60s in the old `pip install uv` / `npm i -g pnpm`
+# layer, so that layer is gone; fallbacks stay in case a tag lacks them.)
+RUN (uv --version || pip install --break-system-packages --no-cache-dir uv) \
+    && (pnpm --version || corepack prepare pnpm@latest --activate)
 
 WORKDIR /opt/hermes
 ARG HERMES_COMMIT=7822327987610a069bd091929874232c95fa4fbd
