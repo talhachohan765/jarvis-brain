@@ -1,0 +1,39 @@
+# Hermes Agent brain for Render (free tier) — Docker runtime.
+# Clones the Hermes Agent repo at build time (pinned commit) instead of
+# vendoring 27,911 files into this repo. No keys in this image: the model
+# key comes from the Render env var GEMINI_API_KEY (set later by Boss),
+# the dashboard password from HERMES_DASHBOARD_PASSWORD.
+FROM nikolaik/python-nodejs:python3.14-nodejs22
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        git curl ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+# uv (Python package manager) + pnpm (web UI build)
+RUN pip install --no-cache-dir uv \
+    && corepack enable \
+    && corepack prepare pnpm@latest --activate
+
+WORKDIR /opt/hermes
+ARG HERMES_COMMIT=7822327987610a069bd091929874232c95fa4fbd
+RUN git init -q . \
+    && git remote add origin https://github.com/NousResearch/hermes-agent.git \
+    && (git fetch -q --depth 1 origin ${HERMES_COMMIT} && git checkout -q ${HERMES_COMMIT}) \
+       || (git fetch -q --depth 1 origin main && git checkout -q FETCH_HEAD) \
+    && git rev-parse HEAD
+
+# Locked Python deps (repo's own uv.lock; plain pip fails on a pillow pin)
+RUN uv sync --frozen --no-dev
+
+# Pre-build the dashboard web UI now (runtime on 512MB free tier must not build it)
+RUN pnpm install --frozen-lockfile \
+    && pnpm --dir web run build
+
+COPY start.sh config.yaml status_server.py /opt/hermes-brain/
+RUN chmod +x /opt/hermes-brain/start.sh
+
+ENV PATH=/opt/hermes/.venv/bin:$PATH
+CMD ["/opt/hermes-brain/start.sh"]

@@ -1,0 +1,7 @@
+# Hermes brain seed config (Render). Key is NOT here: the Google provider
+# reads GEMINI_API_KEY / GOOGLE_API_KEY from the environment (Render env var,
+# set later by Boss in the Render dashboard). Telemetry is off by default
+# upstream (telemetry.shared_metrics.enabled: false).
+model:
+  default: "gemini-3.5-flash-lite"
+  provider: "google"
